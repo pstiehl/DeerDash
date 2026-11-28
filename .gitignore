@@ -1,0 +1,14 @@
+# Never commit credentials or raw camera data
+.env
+*.env
+data/raw/
+data/cache/
+data/private/
+models/
+__pycache__/
+.venv/
+site/media/
+data/*.jsonl
+data/cameras.json
+site/data.json
+site/state/

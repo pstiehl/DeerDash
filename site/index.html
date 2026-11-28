@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deer Camp Dashboard</title>
+<style>
+:root{--bg:#14170f;--card:#1f241a;--line:#323a29;--ink:#eef0e6;--mut:#a3ab92;--acc:#d9a441;--buck:#e07a3f;--doe:#8fb573;--fawn:#c9b27c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+header{padding:18px 22px 6px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}header h1{margin:0;font-size:24px;letter-spacing:.5px}header h1 span{color:var(--acc)}
+.mut{color:var(--mut)}.small{font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:8px 22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kpi b{font-size:22px;display:block}.kpi span{color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;padding:10px 22px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button,.btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+nav button.on{background:var(--acc);color:#1a1a1a;border-color:var(--acc);font-weight:600}
+main{padding:16px 22px 60px}section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card .img{aspect-ratio:16/10;background:#000 center/cover no-repeat;position:relative}
+.card .body{padding:10px 12px}.card h3{margin:0 0 2px;font-size:17px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;margin-right:4px;color:#111;font-weight:600}
+.t-buck{background:var(--buck)}.t-doe{background:var(--doe)}.t-fawn{background:var(--fawn)}.t-cam{background:#55604a;color:var(--ink)}
+.clickable{cursor:pointer}.clickable:hover{outline:2px solid var(--acc)}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.feed .card .body{padding:6px 9px;font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+select,input{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}.panel h2{margin:0 0 10px;font-size:16px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:120px}.bars div{flex:1;background:var(--acc);border-radius:2px 2px 0 0;position:relative;min-height:1px}
+.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:2px 6px;border-radius:4px;font-size:11px;white-space:nowrap}
+.axis{display:flex;gap:2px;font-size:10px;color:var(--mut)}.axis span{flex:1;text-align:center}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}td.n{text-align:right}
+.heat td{text-align:center;font-size:11px;padding:4px 2px;border:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:50;overflow:auto}#modal.on{display:block}
+#modal .inner{max-width:1100px;margin:30px auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
+.close{float:right;font-size:22px;cursor:pointer;color:var(--mut)}
+.shot{position:relative;display:inline-block;max-width:100%}.shot img{max-width:100%;display:block;border-radius:8px}
+.box{position:absolute;border:2px solid var(--doe);border-radius:3px}.box.b{border-color:var(--buck)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}.thumbs img{width:100%;border-radius:6px;cursor:pointer}
+.edit input,.edit textarea{width:100%;margin:3px 0 8px}.edit textarea{min-height:60px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+.note{background:#2a2414;border:1px solid #5a4a1c;border-radius:8px;padding:8px 10px;font-size:12px;color:#e9d9a8;margin:8px 0}
+a{color:var(--acc)}
+</style></head><body>
+<header><h1>🦌 Deer Camp <span>Dashboard</span></h1><div class="mut small" id="sub"></div></header>
+<div class="kpis" id="kpis"></div>
+<nav id="nav">
+ <button data-s="zoo" class="on">Deer Zoo</button><button data-s="feed">Latest sightings</button>
+ <button data-s="cams">Cameras</button><button data-s="patterns">Patterns</button><button data-s="other">Other wildlife</button>
+</nav>
+<main>
+<section id="zoo" class="on">
+ <div class="note">Names are placeholders, and ages are Ada's estimates from body and antler features. Antlers regrow every year, so bucks are grouped by season. Click any deer to rename it, change the age or add notes. Edits save in your browser. Use <b>Copy my edits</b> and send them to Ada to make them permanent for everyone.
+ <button class="btn" id="copyEdits" style="margin-left:8px">Copy my edits</button></div>
+ <div class="grid" id="zooGrid"></div>
+ <div class="panel" style="margin-top:16px"><h2>Unnamed bucks & does</h2><div class="mut small">Deer photos not yet matched to a named deer. Ada matches new bucks as photos come in.</div><div class="feed" id="unmatched" style="margin-top:10px"></div></div>
+</section>
+<section id="feed">
+ <div class="filters">
+  <label>Camera <select id="fCam"><option value="">All</option></select></label>
+  <label>Show <select id="fKind"><option value="">All deer</option><option value="buck">Bucks</option><option value="doe">Does / fawns only</option></select></label>
+  <label>From <input type="date" id="fFrom"></label><label>To <input type="date" id="fTo"></label>
+  <label>Hours <select id="fHour"><option value="">Any</option><option value="day">Daylight 6a–6p</option><option value="night">Night 6p–6a</option></select></label>
+  <span class="mut small" id="fCount"></span>
+ </div>
+ <div class="feed" id="feedGrid"></div>
+ <div style="text-align:center;margin-top:14px"><button class="btn" id="more">Load more</button></div>
+</section>
+<section id="cams"><div class="grid" id="camGrid"></div></section>
+<section id="patterns">
+ <div class="panel"><h2>Deer photos by hour of day</h2><div id="hourAll"></div></div>
+ <div class="panel"><h2>When each camera sees deer (photos by hour)</h2><div style="overflow-x:auto"><table class="heat" id="heat"></table></div></div>
+ <div class="panel"><h2>Buck photos by hour of day</h2><div id="hourBuck"></div></div>
+ <div class="panel"><h2>Deer photos per day</h2><div id="daily"></div></div>
+</section>
+<section id="other"><div class="panel"><h2>Other animals on camera</h2><table id="otherT"></table><div class="mut small" style="margin-top:8px">Counted per animal box, so one photo with 3 raccoons counts 3. Labels are automatic and can be wrong.</div></div></section>
+</main>
+<div id="modal"><div class="inner" id="modalInner"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let D,S,EDITS=JSON.parse(localStorage.getItem('deerEdits')||'{}');
+const deerInfo=id=>Object.assign({},D.deer[id]||{},EDITS[id]||{});
+const img=id=>'media/'+id;
+const kind=r=>r.bucks?'buck':r.fawns&&!r.does?'fawn':'doe';
+const tagFor=r=>(r.bucks?`<span class="tag t-buck">${r.bucks} buck${r.bucks>1?'s':''}</span>`:'')+(r.does?`<span class="tag t-doe">${r.does} doe${r.does>1?'s':''}</span>`:'')+(r.fawns?`<span class="tag t-fawn">${r.fawns} fawn${r.fawns>1?'s':''}</span>`:'');
+const fmtT=t=>{const d=new Date(t.replace(' ','T'));return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'2-digit'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const ago=iso=>{if(!iso)return'—';const m=(Date.now()-new Date(iso))/6e4;return m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;S=d.sightings;init()});
+function init(){
+ const bucks=S.filter(r=>r.bucks).length, named=Object.keys(D.deer).length;
+ $('sub').textContent=`${D.cameras.length} cameras · photos ${D.first} → ${D.last} · updated ${new Date(D.built).toLocaleString()}`;
+ $('kpis').innerHTML=[[D.photos_total.toLocaleString(),'photos scanned'],[S.length.toLocaleString(),'photos with deer'],[bucks.toLocaleString(),'photos with a buck'],[named,'deer profiles'],[S[0]?fmtT(S[0].t):'—','latest deer photo']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
+ [...new Set(S.map(r=>r.cam))].sort().forEach(c=>$('fCam').add(new Option(c,c)));
+ ['fCam','fKind','fFrom','fTo','fHour'].forEach(i=>$(i).oninput=()=>{shown=60;feed()});$('more').onclick=()=>{shown+=60;feed()};
+ $('copyEdits').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(EDITS,null,1));alert(Object.keys(EDITS).length?'Copied. Paste it to Ada in Slack.':'No edits yet.')};
+ zoo();feed();cams();patterns();other();
+}
+function profileStats(id){const rs=S.filter(r=>r.deer.includes(id));const cams={};rs.forEach(r=>cams[r.cam]=(cams[r.cam]||0)+1);return{rs,cams,first:rs.length?rs[rs.length-1].t:null,last:rs.length?rs[0].t:null}}
+function zoo(){
+ const ids=Object.keys(D.deer).sort((a,b)=>(deerInfo(b).season||'').localeCompare(deerInfo(a).season||'')||profileStats(b).rs.length-profileStats(a).rs.length);
+ $('zooGrid').innerHTML=ids.map(id=>{const i=deerInfo(id),p=profileStats(id),cover=i.cover||p.rs[0]?.id;return `<div class="card clickable" onclick="profile('${id}')"><div class="img" style="background-image:url('${cover?img(cover):''}')"></div><div class="body"><h3>${i.name||id}</h3>
+ <span class="tag t-${i.sex||'buck'}">${i.sex||'buck'}</span>${i.age?`<span class="tag t-cam">~${i.age} yrs</span>`:''}${i.season?`<span class="tag t-cam">${i.season} season</span>`:''}<div class="mut small" style="margin-top:4px">${p.rs.length} photos · ${Object.keys(p.cams).length} camera${Object.keys(p.cams).length==1?'':'s'} · last seen ${p.last?fmtT(p.last):'—'}</div>
+ ${i.desc?`<div class="small" style="margin-top:4px">${i.desc}</div>`:''}</div></div>`}).join('')||'<div class="mut">No named deer yet.</div>';
+ const un=S.filter(r=>r.bucks&&!r.deer.length).slice(0,24);
+ $('unmatched').innerHTML=un.map(card).join('')||'<div class="mut small">Every buck photo is matched.</div>';
+}
+function card(r){return `<div class="card clickable" onclick="shot('${r.id}')"><div class="img" style="background-image:url('${img(r.id)}')"></div><div class="body">${tagFor(r)}<span class="tag t-cam">${r.cam}</span><div class="mut">${fmtT(r.t)}${r.temp!=null?' · '+r.temp+'°F':''}${r.deer.length?' · '+r.deer.map(i=>deerInfo(i).name||i).join(', '):''}</div></div></div>`}
+let shown=60;
+function feed(){const c=$('fCam').value,k=$('fKind').value,f=$('fFrom').value,t=$('fTo').value,h=$('fHour').value;
+ const rs=S.filter(r=>(!c||r.cam==c)&&(!k||(k=='buck'?r.bucks:!r.bucks))&&(!f||r.t>=f)&&(!t||r.t.slice(0,10)<=t)&&(!h||(h=='day'?(r.h>=6&&r.h<18):(r.h<6||r.h>=18))));
+ $('fCount').textContent=rs.length.toLocaleString()+' photos';$('feedGrid').innerHTML=rs.slice(0,shown).map(card).join('');$('more').style.display=rs.length>shown?'':'none'}
+function cams(){$('camGrid').innerHTML=D.cameras.map(c=>{const rs=S.filter(r=>r.cam==c.name);const b=rs.filter(r=>r.bucks).length;const last=rs[0];
+ return `<div class="card"><div class="img" style="background-image:url('${last?img(last.id):''}')"></div><div class="body"><h3>${c.name}</h3>
+ <div class="small">🔋 ${c.battery??'—'}% · 📶 ${c.signal??'—'}/5 · checked in ${ago(c.last_seen)}</div>
+ <div class="small" style="margin-top:4px">${rs.length.toLocaleString()} deer photos · ${b.toLocaleString()} with a buck</div>
+ <div class="mut small">Last deer: ${last?fmtT(last.t):'—'}</div>
+ ${c.battery!=null&&c.battery<20?'<div class="note">Battery low. Swap or charge soon.</div>':''}</div></div>`}).join('')}
+function bars(vals,labels,title){const m=Math.max(1,...vals);return `<div class="bars">${vals.map((v,i)=>`<div style="height:${v/m*100}%" data-t="${labels[i]}: ${v}"></div>`).join('')}</div><div class="axis">${labels.map((l,i)=>`<span>${vals.length>40?(i%7?'':l):l}</span>`).join('')}</div>`}
+function patterns(){const H=[...Array(24).keys()],hl=H.map(h=>h==0?'12a':h<12?h+'a':h==12?'12p':(h-12)+'p');
+ $('hourAll').innerHTML=bars(H.map(h=>S.filter(r=>r.h==h).length),hl);
+ $('hourBuck').innerHTML=bars(H.map(h=>S.filter(r=>r.h==h&&r.bucks).length),hl);
+ const cs=[...new Set(S.map(r=>r.cam))].sort();const mx=Math.max(1,...cs.flatMap(c=>H.map(h=>S.filter(r=>r.cam==c&&r.h==h).length)));
+ $('heat').innerHTML='<tr><th></th>'+hl.map(l=>`<th>${l}</th>`).join('')+'</tr>'+cs.map(c=>'<tr><th>'+c+'</th>'+H.map(h=>{const n=S.filter(r=>r.cam==c&&r.h==h).length;return `<td title="${c} ${hl[h]}: ${n}" style="background:rgba(217,164,65,${n/mx})">${n||''}</td>`}).join('')+'</tr>').join('');
+ const days={};S.forEach(r=>{const d=r.t.slice(0,10);days[d]=(days[d]||0)+1});const ks=Object.keys(days).sort().slice(-90);$('daily').innerHTML=bars(ks.map(k=>days[k]),ks.map(k=>k.slice(5)))+'<div class="mut small">Last 90 days with deer photos</div>'}
+function other(){$('otherT').innerHTML='<tr><th>Animal</th><th class="n">Times seen</th></tr>'+D.other.map(([k,n])=>`<tr><td>${k}</td><td class="n">${n.toLocaleString()}</td></tr>`).join('')}
+function shotHTML(r){return `<div class="shot"><img src="${img(r.id)}">${r.boxes.map(b=>`<div class="box ${b[4]?'b':''}" style="left:${b[0]*100}%;top:${b[1]*100}%;width:${b[2]*100}%;height:${b[3]*100}%"></div>`).join('')}</div>`}
+function shot(id){const r=S.find(x=>x.id==id);$('modalInner').innerHTML=`<span class="close" onclick="closeM()">✕</span><h2 style="margin-top:0">${r.cam} · ${fmtT(r.t)}</h2>${tagFor(r)} ${r.temp!=null?r.temp+'°F':''} ${r.wind?'· wind '+r.wind:''} ${r.moon?'· '+r.moon:''}${r.deer.length?'<div style="margin:6px 0">'+r.deer.map(i=>`<a href="#" onclick="profile('${i}');return false">${deerInfo(i).name||i}</a>`).join(', ')+'</div>':''}<div style="margin-top:8px">${shotHTML(r)}</div>`;$('modal').classList.add('on')}
+function profile(id){const i=deerInfo(id),p=profileStats(id),H=[...Array(24).keys()];
+ $('modalInner').innerHTML=`<span class="close" onclick="closeM()">✕</span><h2 style="margin-top:0">${i.name||id} <span class="mut small">${id}</span></h2>
+ <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px">
+ <div>${p.rs[0]?shotHTML(p.rs.find(r=>r.id==i.cover)||p.rs[0]):''}
+ <div class="panel" style="margin-top:10px"><h2>Seen at</h2>${Object.entries(p.cams).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<span class="tag t-cam">${c}: ${n}</span>`).join(' ')}
+ <h2 style="margin-top:12px">Hours</h2>${bars(H.map(h=>p.rs.filter(r=>r.h==h).length),H.map(h=>h%6?'':h==0?'12a':h<12?h+'a':h==12?'12p':(h-12)+'p'))}</div></div>
+ <div class="edit"><div class="small mut">First seen ${p.first?fmtT(p.first):'—'}<br>Last seen ${p.last?fmtT(p.last):'—'}<br>${p.rs.length} photos</div><br>
+ <label class="small">Name<input id="eName" value="${(i.name||'').replace(/"/g,'&quot;')}"></label>
+ <label class="small">Age estimate (years)<input id="eAge" value="${i.age||''}"></label>
+ <div class="small mut">${i.age_why||''}</div>
+ <label class="small">Notes<textarea id="eNotes">${i.notes||''}</textarea></label>
+ <button class="btn" onclick="saveEdit('${id}')">Save</button> <span class="small mut">${i.desc||''}</span></div></div>
+ <div class="thumbs">${p.rs.slice(0,120).map(r=>`<img loading="lazy" src="${img(r.id)}" title="${r.cam} ${r.t}" onclick="shot('${r.id}')">`).join('')}</div>`;$('modal').classList.add('on')}
+function saveEdit(id){EDITS[id]=Object.assign(EDITS[id]||{},{name:$('eName').value,age:$('eAge').value,notes:$('eNotes').value});localStorage.setItem('deerEdits',JSON.stringify(EDITS));zoo();feed();profile(id)}
+function closeM(){$('modal').classList.remove('on')}
+$('modal').onclick=e=>{if(e.target.id=='modal')closeM()};document.onkeydown=e=>{if(e.key=='Escape')closeM()};
+</script></body></html>
