@@ -1,11 +1,11 @@
-# Every 2 hours (and on demand): pull new Reveal photos, find deer, rebuild the
+# Once a day at 6:17am Eastern (and on demand): pull new Reveal photos, find deer, rebuild the
 # dashboard and publish it to GitHub Pages (gh-pages branch).
 # Needs repo secrets REVEAL_EMAIL and REVEAL_PASSWORD.
 # Running state (photo index, detections, embeddings) lives in gh-pages/state/.
 name: update-dashboard
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "17 11 * * *"   # 11:17 UTC = 6:17am EST (7:17am during daylight time)
   workflow_dispatch:
   push:
     branches: [main]

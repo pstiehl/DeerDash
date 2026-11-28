@@ -26,7 +26,7 @@ flowchart LR
 4. **Build** (`scripts/build_site.py`) writes the dashboard to `site/`. Only deer photos are published,
    resized and with photo metadata stripped.
 
-A GitHub Action (`.github/workflows/update.yml`) runs all four steps **every 2 hours** and publishes
+A GitHub Action (`.github/workflows/update.yml`) runs all four steps **once a day (about 6:15am Eastern)** and publishes
 the result to the `gh-pages` branch. You can also run it any time from **Actions → update-dashboard → Run workflow**.
 
 ## Deer profiles
