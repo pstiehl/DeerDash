@@ -69,7 +69,7 @@ a{color:var(--acc)}
 <main>
 <section id="zoo" class="on">
  <div class="panel alert"><h2>🚨 New buck sightings, not identified yet <span class="mut small" id="newSub"></span></h2>
-  <div class="small mut">Bucks on camera that don't have a name yet, newest first. Tap one to say who he is, or name him as a new buck. Tagged NEW if seen in the last 2 days.</div>
+  <div class="small mut">Bucks on camera that don't have a name yet, newest first. Tap one to say who he is, or name him as a new buck. Tagged NEW if seen in the last 2 days. Only deer the sorter is fairly sure are bucks show here. Shakier calls are in Help train.</div>
   <div class="feed" id="newGrid" style="margin-top:10px"></div>
   <div style="text-align:center;margin-top:10px"><button class="btn" id="newMore">Show more</button></div></div>
  <div class="chips" id="buckFilter"><button data-f="mature" class="on">Mature bucks (3.5+)</button><button data-f="antlered">All named bucks</button></div>
@@ -191,9 +191,10 @@ function zoo(){
   <div class="small" style="margin-top:4px">${k=='doe'?'Does mostly look alike on camera, so they are counted, not named.':k=='button'?'This year\'s buck fawns. Only a few are confirmed so far. Help train teaches the sorter to find more.':'This year\'s fawns where buck or doe isn\'t clear yet.'}</div></div></div>`}).join('');
 }
 let nShown=12;
-function newSightings(){const ur=S.filter(r=>r.boxes.some(b=>bCls(r,b)=='buck'&&!bDeer(r,b)));const v=visits(ur);const latest=S[0]?new Date(S[0].t.replace(' ','T')):new Date();
+const sureBuck=(r,b)=>bCls(r,b)=='buck'&&!bDeer(r,b)&&(b[8]||b[5]>=0.6||(EDITS.boxes[bid(r,b)]||{}).cls=='buck');
+function newSightings(){const ur=S.filter(r=>r.boxes.some(b=>sureBuck(r,b)));const v=visits(ur);const latest=S[0]?new Date(S[0].t.replace(' ','T')):new Date();
  const nw=v.filter(x=>latest-x.end<2*864e5).length;$('newSub').textContent=`${v.length} visits · ${nw} in the last 2 days`;
- $('newGrid').innerHTML=v.slice(0,nShown).map(x=>{let best=null;x.rs.forEach(r=>r.boxes.forEach(b=>{if(bCls(r,b)=='buck'&&!bDeer(r,b)&&(!best||b[2]*b[3]>best[1][2]*best[1][3]))best=[r,b]}));const[r,b]=best;
+ $('newGrid').innerHTML=v.slice(0,nShown).map(x=>{let best=null;x.rs.forEach(r=>r.boxes.forEach(b=>{if(sureBuck(r,b)&&(!best||b[2]*b[3]>best[1][2]*best[1][3]))best=[r,b]}));const[r,b]=best;
   return `<div class="card clickable ncard" onclick="shot('${r.id}')"><div class="crop" style="${cropStyle(r,b)}"></div><div class="body"><span class="tag t-buck">buck</span><span class="tag t-cam">${x.cam}</span>${latest-x.end<2*864e5?'<span class="new">NEW</span>':''}<div class="mut">${fmtT(r.t)} · ${x.rs.length} photo${x.rs.length>1?'s':''}${r.temp!=null?' · '+r.temp+'°F':''}</div></div></div>`}).join('')||'<div class="mut small">Every buck on camera has a name. 👍</div>';
  $('newMore').style.display=v.length>nShown?'':'none'}
 function card(r){return `<div class="card clickable" onclick="shot('${r.id}')"><div class="img" style="background-image:url('${img(r.id)}')"></div><div class="body">${tagFor(r)}<span class="tag t-cam">${r.cam}</span><div class="mut">${fmtT(r.t)}${r.temp!=null?' · '+r.temp+'°F':''}${rDeer(r).length?' · '+rDeer(r).map(i=>esc(deerInfo(i).name||i)).join(', '):''}</div></div></div>`}
