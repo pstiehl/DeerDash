@@ -28,18 +28,18 @@ flowchart LR
 4. **Sort deer** (`scripts/deer_class.py`) labels every deer **buck** (antlered), **button buck**, **doe** or **fawn**.
    It is trained on hand labels in `config/labels.json`, from Ada's review and from corrections people make on the
    dashboard. A hand label always wins over the model. A class needs 8+ hand labels before the model predicts it.
-5. **Build** (`scripts/build_site.py`) writes `site/data.json` and resized deer photos (metadata stripped).
+5. **Build** (`scripts/build_site.py`) writes `site/data.json` and resized photos of deer and uncommon animals such as hogs (metadata stripped). Raccoons and opossums are counted only.
 
 A GitHub Action (`.github/workflows/update.yml`) runs every step **twice a day, ready by about 5am and 2pm Central** (before the morning and evening hunts), and again whenever
 `config/` changes, then publishes to the `gh-pages` branch. Run it any time from **Actions → update-dashboard → Run workflow**.
 
 ## Naming deer and teaching the sorter
 
-* **Dashboard**: click a buck to rename him, set his rack and age, or add notes. Open any photo to fix a label
-  (buck / button buck / doe / fawn) or match a buck to a name ("+ New buck…" creates one). The **Help train** tab
-  shows the deer the sorter is least sure about, plus every fawn, for quick tapping.
-  Edits save in your browser. **Copy my edits** and paste them to Ada, who runs
-  `python scripts/apply_edits.py edits.json` and opens a PR. Merging it retrains and republishes.
+* **Dashboard** has two tabs: **Identified bucks** (board, profiles, rest of the herd, other animals) and
+  **Recent unidentified bucks** (new buck visits with no name yet, newest first).
+* **Naming**: tell Ada in Slack who a buck is (or that a "buck" is really a doe). She updates `config/deer.json` /
+  `config/labels.json` and opens a PR. Merging it retrains and republishes. (`scripts/apply_edits.py` can still merge
+  an edits JSON if in-page editing comes back.)
 * **Seasons**: a buck keeps his ID and name year to year. `age` is stored with `age_season`, and the dashboard rolls the
   age forward each season. Next fall, new racks get matched to existing profiles.
 * `config/deer.json`: named deer (`deer`) and box → deer matches (`assign`). `config/labels.json`: hand labels.
