@@ -10,43 +10,39 @@ profile for each named deer (name, estimated age, notes, every photo).
 
 ```mermaid
 flowchart LR
-  A[Reveal account<br/>all cameras] -->|sync_reveal.py| B[photo index + images]
+  A[Reveal account<br/>hunting-club cameras] -->|sync_reveal.py| B[photos since start_date]
   B -->|detect_new.py<br/>MegaDetector| C[animal boxes]
-  C -->|classify.py<br/>CLIP| D[buck / doe / fawn / other]
-  D -->|build_site.py| E[site/ → GitHub Pages]
-  F[config/deer.json<br/>names, ages, matches] --> E
+  C -->|classify.py + embed.py<br/>CLIP| D[deer boxes + embeddings]
+  D -->|deer_class.py<br/>trained on hand labels| E[buck / button buck / doe / fawn]
+  E -->|build_site.py| F[site/ → GitHub Pages]
+  G[config/labels.json<br/>config/deer.json] --> E & F
 ```
 
-1. **Sync** (`scripts/sync_reveal.py`) signs in to Reveal the same way the Reveal web portal does
-   and pulls new photos from every camera. This is read-only, and it never changes camera settings.
-2. **Detect** (`scripts/detect_new.py`) runs [MegaDetector](https://github.com/agentmorris/MegaDetector)
-   to find animals, people and vehicles in each photo. Empty frames are dropped.
-3. **Classify** (`scripts/classify.py`) labels each animal: buck, doe, fawn, raccoon, turkey, hog,
-   coyote and so on.
-4. **Build** (`scripts/build_site.py`) writes the dashboard to `site/`. Only deer photos are published,
-   resized and with photo metadata stripped.
+1. **Sync** (`scripts/sync_reveal.py`) signs in to Reveal the same way the Reveal web portal does and pulls new photos.
+   It only keeps photos on or after `start_date` in `config/settings.json` (cameras were moved before this season,
+   so older photos are noise) and skips cameras in `exclude_cameras` (the 1904 camera at the Little Rock house and
+   last season's Tower/51 units). Read-only: it never changes camera settings.
+2. **Detect** (`scripts/detect_new.py`) runs [MegaDetector](https://github.com/agentmorris/MegaDetector) to find animals.
+3. **Classify** (`scripts/classify.py`) separates deer from raccoons, hogs, turkeys and so on. `scripts/embed.py` then
+   embeds each deer twice: the whole body (size, face length) and a head close-up (antlers, buttons, forehead shape).
+4. **Sort deer** (`scripts/deer_class.py`) labels every deer **buck** (antlered), **button buck**, **doe** or **fawn**.
+   It is trained on hand labels in `config/labels.json`, from Ada's review and from corrections people make on the
+   dashboard. A hand label always wins over the model. A class needs 8+ hand labels before the model predicts it.
+5. **Build** (`scripts/build_site.py`) writes `site/data.json` and resized deer photos (metadata stripped).
 
-A GitHub Action (`.github/workflows/update.yml`) runs all four steps **once a day (about 6:15am Eastern)** and publishes
-the result to the `gh-pages` branch. You can also run it any time from **Actions → update-dashboard → Run workflow**.
+A GitHub Action (`.github/workflows/update.yml`) runs every step **once a day (about 6:15am Eastern)**, and again whenever
+`config/` changes, then publishes to the `gh-pages` branch. Run it any time from **Actions → update-dashboard → Run workflow**.
 
-## Deer profiles
+## Naming deer and teaching the sorter
 
-`config/deer.json` holds the named deer and which photos belong to them:
-
-```json
-{
-  "deer": {"B01": {"name": "Big Nine", "sex": "buck", "age": "4.5", "age_why": "...", "desc": "..."}},
-  "assign": {"<photoId>#<box>": "B01"},
-  "camera_names": {"51": "Fifty-One", "TOWER": "Tower"}
-}
-```
-
-* Change a name or age directly on the dashboard. Edits save in your browser.
-  Click **Copy my edits** and send them to Ada to make them permanent for everyone.
-* Or edit `config/deer.json` on GitHub. The dashboard rebuilds itself after the change.
-
-Ages are estimated from body and antler features in the photos. Treat them as a starting point, not a final answer.
-Does mostly can't be told apart from trail-cam photos, so the zoo focuses on bucks. Doe and fawn counts still show on every camera.
+* **Dashboard**: click a buck to rename him, set his rack and age, or add notes. Open any photo to fix a label
+  (buck / button buck / doe / fawn) or match a buck to a name ("+ New buck…" creates one). The **Help train** tab
+  shows the deer the sorter is least sure about, plus every fawn, for quick tapping.
+  Edits save in your browser. **Copy my edits** and paste them to Ada, who runs
+  `python scripts/apply_edits.py edits.json` and opens a PR. Merging it retrains and republishes.
+* **Seasons**: a buck keeps his ID and name year to year. `age` is stored with `age_season`, and the dashboard rolls the
+  age forward each season. Next fall, new racks get matched to existing profiles.
+* `config/deer.json`: named deer (`deer`) and box → deer matches (`assign`). `config/labels.json`: hand labels.
 
 ## Privacy
 

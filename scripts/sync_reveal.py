@@ -6,7 +6,9 @@ Writes
   data/photos.jsonl   one row per photo (public-safe: no GPS, no signed URLs)
   data/cameras.json   camera list (name, model, battery, signal, last seen)
   data/raw/<photoId>  full-size image (git-ignored)
-Incremental: stops paging a camera when it reaches photos it already has.
+Incremental: stops paging a camera when it reaches photos it already has, or
+photos older than config/settings.json start_date. Cameras listed in
+exclude_cameras (e.g. the Little Rock house) are skipped entirely.
 """
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from deerdash.reveal import Reveal  # noqa: E402
+from deerdash.window import excluded, in_window, photo_dt, start_dt  # noqa: E402
 
 DATA = ROOT / "data"
 RAW = DATA / "raw"
@@ -66,7 +69,8 @@ def main() -> None:
     if INDEX.exists():
         for line in INDEX.read_text().splitlines():
             r = json.loads(line)
-            known[r["id"]] = r
+            if in_window(r):  # drop photos from before the window / excluded cameras
+                known[r["id"]] = r
     rv = Reveal()
     cams = rv.cameras()
     (DATA / "cameras.json").write_text(json.dumps([{
@@ -81,17 +85,22 @@ def main() -> None:
     seen_ids = set(known)
     # all-cameras feed first (covers cameras re-registered under new ids),
     # then each current camera to get past the 10k window of the combined feed
-    for cid in [None] + [c["cameraId"] for c in cams]:
+    start, ex = start_dt(), excluded()
+    for cid in [None] + [c["cameraId"] for c in cams if c["cameraId"] not in ex]:
         for ph in rv.photos(cid, stop_at=set(known)):
-            if ph["photoId"] in seen_ids:
+            row = clean(ph)
+            t = photo_dt(row)
+            if t is not None and t < start:
+                break  # newest-first: everything after this is older
+            if ph["photoId"] in seen_ids or row["camera_id"] in ex:
                 continue
             seen_ids.add(ph["photoId"])
-            new.append(clean(ph))
+            new.append(row)
             urls[ph["photoId"]] = ph.get("photoUrl")
         print(f"camera {cid or 'ALL'}: {len(new)} new so far", flush=True)
 
-    with INDEX.open("a") as f:
-        for r in new:
+    with INDEX.open("w") as f:
+        for r in list(known.values()) + new:
             f.write(json.dumps(r) + "\n")
     print(f"index: {len(known) + len(new)} photos ({len(new)} new)", flush=True)
 

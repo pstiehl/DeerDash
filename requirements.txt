@@ -3,3 +3,4 @@ pillow
 numpy
 megadetector
 open_clip_torch
+scikit-learn
