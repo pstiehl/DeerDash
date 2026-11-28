@@ -5,7 +5,8 @@
 Reads   data/photos.jsonl, data/detections.jsonl, data/deer_class.jsonl, data/cameras.json,
         config/settings.json (active window + excluded cameras),
         config/deer.json (named deer + box -> deer assignments)
-Writes  site/data.json, site/media/<photo>.jpg (deer photos only, resized, metadata stripped).
+Writes  site/data.json, site/media/<photo>.jpg (deer photos, plus photos of uncommon animals such as hogs;
+        resized, metadata stripped).
 site/index.html is hand-written; site/ is what GitHub Pages serves.
 """
 from __future__ import annotations
@@ -25,6 +26,8 @@ from deerdash.window import active_photos, excluded, settings  # noqa: E402
 DATA = ROOT / "data"
 SITE = ROOT / "site"
 MEDIA = SITE / "media"
+COMMON = {"raccoon", "opossum"}  # too many to show; counted only
+OTHER_MAX = 60  # newest photos kept per uncommon animal
 CFG = ROOT / "config" / "deer.json"
 THUMB = 1280  # keep full camera resolution where possible so heads/antlers stay readable
 CLS = ("buck", "button", "doe", "fawn")
@@ -56,6 +59,7 @@ def main() -> None:
     assign = cfg.get("assign", {})
 
     rows, other = [], Counter()
+    other_ph = defaultdict(dict)  # label -> photo -> best box (raccoons/opossums are counted only)
     for pid, ds in dets.items():
         ph = photos[pid]
         dt = ph["local_dt"]
@@ -65,6 +69,12 @@ def main() -> None:
             if c is None:
                 if d["p_deer"] < 0.3 and d["p"] >= 0.5:
                     other[d["label"]] += 1
+                    if d["label"] not in COMMON:
+                        prev = other_ph[d["label"]].get(pid)
+                        if prev is None or d["p"] > prev["p"]:
+                            other_ph[d["label"]][pid] = {"id": pid, "cam": alias.get(ph["camera"], ph["camera"]),
+                                                         "t": dt.strftime("%Y-%m-%d %H:%M"), "p": round(d["p"], 2),
+                                                         "box": d["bbox"]}
                 continue
             if d["p_deer"] < P_DEER and c["src"] != "hand":
                 continue
@@ -83,7 +93,8 @@ def main() -> None:
 
     MEDIA.mkdir(parents=True, exist_ok=True)
     keep = set()
-    for r in rows:
+    other_list = {k: sorted(v.values(), key=lambda x: x["t"], reverse=True)[:OTHER_MAX] for k, v in other_ph.items()}
+    for r in rows + [x for v in other_list.values() for x in v]:
         out = MEDIA / r["id"]
         keep.add(out.name)
         if out.exists():
@@ -94,6 +105,7 @@ def main() -> None:
             im.save(out, "JPEG", quality=72, optimize=True)  # re-encode strips EXIF/GPS
         except Exception:
             pass
+    other_list = {k: [x for x in v if (MEDIA / x["id"]).exists()] for k, v in other_list.items()}
     for f in MEDIA.iterdir():
         if f.name not in keep:
             f.unlink()
@@ -114,6 +126,7 @@ def main() -> None:
         "deer": cfg.get("deer", {}),
         "sightings": rows,
         "other": other.most_common(),
+        "other_photos": other_list,
     }
     (SITE / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     (SITE / ".nojekyll").touch()
