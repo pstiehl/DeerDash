@@ -2,14 +2,16 @@
 
     python scripts/build_site.py
 
-Reads   data/photos.jsonl, data/detections.jsonl, data/cameras.json,
-        config/deer.json (names, ages, notes, photo -> deer assignments)
-Writes  site/index.html, site/data.json, site/media/<photo>.jpg (deer photos only,
-        resized, metadata stripped). site/ is what GitHub Pages serves.
+Reads   data/photos.jsonl, data/detections.jsonl, data/deer_class.jsonl, data/cameras.json,
+        config/settings.json (active window + excluded cameras),
+        config/deer.json (named deer + box -> deer assignments)
+Writes  site/data.json, site/media/<photo>.jpg (deer photos only, resized, metadata stripped).
+site/index.html is hand-written; site/ is what GitHub Pages serves.
 """
 from __future__ import annotations
 
 import json
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,70 +19,68 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from deerdash.window import active_photos, excluded, settings  # noqa: E402
+
 DATA = ROOT / "data"
 SITE = ROOT / "site"
 MEDIA = SITE / "media"
 CFG = ROOT / "config" / "deer.json"
-THUMB = 800
-DEER = {"buck", "doe", "fawn"}
-P_DEER = 0.6
-P_ANTLER = 0.78  # head-crop antler score; see classify.py
+THUMB = 1280  # keep full camera resolution where possible so heads/antlers stay readable
+CLS = ("buck", "button", "doe", "fawn")
+P_DEER = 0.5
 
 
-def local_dt(s: str | None):
-    """photoTimestamp is MMDDYYYYHHMMSS in camera-local time."""
-    try:
-        return datetime.strptime(s, "%m%d%Y%H%M%S")
-    except Exception:
-        return None
+def season_of(dt: datetime) -> str:
+    """Deer season runs Aug -> Jul. Nov 2026 is the 2026-27 season."""
+    y = dt.year if dt.month >= 8 else dt.year - 1
+    return f"{y}-{str(y + 1)[2:]}"
 
 
 def main() -> None:
-    photos = {}
-    for l in (DATA / "photos.jsonl").read_text().splitlines():
-        r = json.loads(l)
-        photos[r["id"]] = r
+    photos = active_photos()
+    cls = {}
+    if (DATA / "deer_class.jsonl").exists():
+        for l in (DATA / "deer_class.jsonl").read_text().splitlines():
+            r = json.loads(l)
+            cls[r["box_id"]] = r
     dets = defaultdict(list)
     for l in (DATA / "detections.jsonl").read_text().splitlines():
         d = json.loads(l)
-        dets[d["photo"]].append(d)
-    cams = json.loads((DATA / "cameras.json").read_text())
+        if d["photo"] in photos:
+            dets[d["photo"]].append(d)
+    ex = excluded()
+    cams = [c for c in json.loads((DATA / "cameras.json").read_text()) if c["id"] not in ex]
     cfg = json.loads(CFG.read_text()) if CFG.exists() else {"deer": {}, "assign": {}, "camera_names": {}}
-    cam_alias = cfg.get("camera_names", {})
+    alias = cfg.get("camera_names", {})
+    assign = cfg.get("assign", {})
 
-    def cam_name(n):
-        return cam_alias.get(n, n)
-
-    # One row per photo with at least one deer
-    rows = []
+    rows, other = [], Counter()
     for pid, ds in dets.items():
-        ph = photos.get(pid)
-        if not ph:
-            continue
-        deer = [d for d in ds if d["p_deer"] >= P_DEER]
-        if not deer:
-            continue
-        dt = local_dt(ph.get("local"))
-        if dt is None or dt.year < 2000:
-            try:
-                dt = datetime.fromisoformat(ph["utc"].replace("Z", "+00:00")).replace(tzinfo=None)
-            except Exception:
+        ph = photos[pid]
+        dt = ph["local_dt"]
+        boxes = []
+        for d in ds:
+            c = cls.get(d["box_id"])
+            if c is None:
+                if d["p_deer"] < 0.3 and d["p"] >= 0.5:
+                    other[d["label"]] += 1
                 continue
-        def isb(d):
-            if d["box_id"] in cfg.get("assign", {}):
-                return cfg["deer"].get(cfg["assign"][d["box_id"]], {}).get("sex", "buck") == "buck"
-            return d.get("p_antler", 0) >= P_ANTLER
-        c = Counter("buck" if isb(d) else "fawn" if d["label"] == "fawn" else "doe" for d in deer)
-        ids = sorted({cfg["assign"][d["box_id"]] for d in deer if d["box_id"] in cfg.get("assign", {})})
+            if d["p_deer"] < P_DEER and c["src"] != "hand":
+                continue
+            j = int(d["box_id"].rsplit("#", 1)[1])
+            boxes.append([*d["bbox"], c["cls"], round(c["conf"], 2), assign.get(d["box_id"]), j,
+                          1 if c["src"] == "hand" else 0])
+        if not boxes:
+            continue
+        n = Counter(b[4] for b in boxes)
         rows.append({
-            "id": pid, "cam": cam_name(ph["camera"]), "t": dt.strftime("%Y-%m-%d %H:%M"),
-            "h": dt.hour, "bucks": c.get("buck", 0), "does": c.get("doe", 0), "fawns": c.get("fawn", 0),
-            "deer": ids, "temp": ph.get("temp_f"), "moon": ph.get("moon"), "wind": ph.get("wind_dir"),
-            "boxes": [[*d["bbox"], 1 if isb(d) else 0] for d in deer],
+            "id": pid, "cam": alias.get(ph["camera"], ph["camera"]), "t": dt.strftime("%Y-%m-%d %H:%M"), "h": dt.hour,
+            "n": {k: n.get(k, 0) for k in CLS}, "deer": sorted({b[6] for b in boxes if b[6]}),
+            "temp": ph.get("temp_f"), "moon": ph.get("moon"), "wind": ph.get("wind_dir"), "boxes": boxes,
         })
     rows.sort(key=lambda r: r["t"], reverse=True)
 
-    # Resize deer photos into site/media (EXIF stripped by re-encoding)
     MEDIA.mkdir(parents=True, exist_ok=True)
     keep = set()
     for r in rows:
@@ -91,32 +91,25 @@ def main() -> None:
         try:
             im = Image.open(DATA / "raw" / r["id"]).convert("RGB")
             im.thumbnail((THUMB, THUMB))
-            im.save(out, "JPEG", quality=65, optimize=True)
+            im.save(out, "JPEG", quality=72, optimize=True)  # re-encode strips EXIF/GPS
         except Exception:
             pass
     for f in MEDIA.iterdir():
         if f.name not in keep:
             f.unlink()
 
-    # Other wildlife tally
-    other = Counter()
-    for pid, ds in dets.items():
-        for d in ds:
-            if d["p_deer"] < 0.3 and d["p"] >= 0.5:
-                other[d["label"]] += 1
-
     cam_out = []
     for c in cams:
-        nm = cam_name(c["name"])
         last = c.get("last_seen_ms")
-        cam_out.append({"name": nm, "model": c.get("model"), "battery": c.get("battery"), "signal": c.get("signal"),
+        cam_out.append({"name": alias.get(c["name"], c["name"]), "model": c.get("model"), "battery": c.get("battery"),
+                        "signal": c.get("signal"),
                         "last_seen": datetime.fromtimestamp(last / 1000, timezone.utc).isoformat() if last else None})
-
+    now = datetime.now()
     data = {
         "built": datetime.now(timezone.utc).isoformat(timespec="minutes"),
+        "season": season_of(now),
+        "start": settings()["start_date"],
         "photos_total": len(photos),
-        "first": min((p["utc"] or "") for p in photos.values() if p.get("utc"))[:10],
-        "last": max((p["utc"] or "") for p in photos.values() if p.get("utc"))[:10],
         "cameras": cam_out,
         "deer": cfg.get("deer", {}),
         "sightings": rows,
@@ -124,7 +117,11 @@ def main() -> None:
     }
     (SITE / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     (SITE / ".nojekyll").touch()
-    print(f"site: {len(rows)} deer photos, {len(cfg.get('deer', {}))} named deer, {len(photos)} photos total")
+    tot = Counter()
+    for r in rows:
+        tot.update(r["n"])
+    print(f"site: {len(rows)} deer photos from {len(photos)} photos since {data['start']}; boxes {dict(tot)}; "
+          f"{len(cfg.get('deer', {}))} named deer")
 
 
 if __name__ == "__main__":

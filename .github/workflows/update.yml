@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["config/**", "site/index.html", "scripts/**", "src/**"]
+    paths: ["config/**", "site/index.html", "scripts/**", "src/**", ".github/workflows/**"]
 concurrency: {group: update-dashboard, cancel-in-progress: false}
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
           git fetch --depth 1 origin gh-pages && git worktree add /tmp/pages origin/gh-pages || mkdir -p /tmp/pages
           mkdir -p data/cache site/media
           for f in photos.jsonl detections.jsonl cameras.json; do [ -f /tmp/pages/state/$f ] && cp /tmp/pages/state/$f data/ || true; done
-          for f in md.json emb.npz; do [ -f /tmp/pages/state/$f ] && cp /tmp/pages/state/$f data/cache/ || true; done
+          for f in md.json emb.npz emb_b16.npz; do [ -f /tmp/pages/state/$f ] && cp /tmp/pages/state/$f data/cache/ || true; done
           [ -d /tmp/pages/media ] && cp -r /tmp/pages/media/. site/media/ || true
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip}
@@ -34,16 +34,18 @@ jobs:
           REVEAL_EMAIL: ${{ secrets.REVEAL_EMAIL }}
           REVEAL_PASSWORD: ${{ secrets.REVEAL_PASSWORD }}
         run: python scripts/sync_reveal.py
-      - name: Detect + classify new photos
+      - name: Detect + sort new photos (buck / button buck / doe / fawn)
         run: |
           python scripts/detect_new.py
           python scripts/classify.py
+          python scripts/embed.py
+          python scripts/deer_class.py
       - run: python scripts/build_site.py
       - name: Publish
         run: |
           mkdir -p site/state
           cp data/photos.jsonl data/detections.jsonl data/cameras.json site/state/
-          cp data/cache/md.json data/cache/emb.npz site/state/ 2>/dev/null || true
+          cp data/cache/md.json data/cache/emb.npz data/cache/emb_b16.npz site/state/ 2>/dev/null || true
           cd site
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
