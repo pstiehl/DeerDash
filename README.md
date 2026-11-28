@@ -1,4 +1,4 @@
-# DeerDash 🦌
+# Pin Oak Deer Camp Dashboard (DeerDash)
 
 A deer camp dashboard built from the Tactacam Reveal cameras on the property.
 It shows every deer on camera, which camera saw it and when, and keeps a running
