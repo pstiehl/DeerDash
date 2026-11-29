@@ -1,14 +1,12 @@
-# Twice a day before each hunt, 4:30am and 1:30pm Central, so it's fresh by 5am and 2pm (and on demand): pull new Reveal photos, find deer, rebuild the
+# Every hour (and on demand): pull new Reveal photos, find deer, rebuild the
 # dashboard and publish it to GitHub Pages (gh-pages branch).
 # Needs repo secrets REVEAL_EMAIL and REVEAL_PASSWORD.
 # Running state (photo index, detections, embeddings) lives in gh-pages/state/.
 name: update-dashboard
 on:
   schedule:
-    # GitHub cron is UTC and scheduled runs can start 5-20 min late, so these fire early.
-    # Central Standard Time (Nov-Mar, most of deer season) is UTC-6. During daylight time each run is an hour later.
-    - cron: "30 10 * * *"   # 4:30am CST, before the morning hunt
-    - cron: "30 19 * * *"   # 1:30pm CST, before heading to the blind at 2:30
+    # Every hour (UTC; GitHub may start late or skip a run, so Ada's instance also kicks it hourly if it was skipped).
+    - cron: "5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
