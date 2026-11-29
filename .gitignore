@@ -12,3 +12,4 @@ data/*.jsonl
 data/cameras.json
 site/data.json
 site/state/
+site/weather.json
