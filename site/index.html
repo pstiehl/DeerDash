@@ -77,7 +77,7 @@ a{color:var(--acc)}
 </section>
 <section id="new">
  <div class="panel alert"><h2>🚨 Recent unidentified bucks <span class="mut small" id="newSub"></span></h2>
-  <div class="small mut">Bucks on camera that don't have a name yet, newest first. NEW means seen in the last 2 days. Only deer the sorter is fairly sure are bucks show here. Tap one to see the full photo. To name a buck, tell Ada in Slack (e.g. "the 8 on Tower at 6:05am Nov 28 is Ten Spot").</div>
+  <div class="small mut">Bucks on camera that don't have a name yet, newest first. NEW means seen in the last 2 days. Only deer the sorter is fairly sure are bucks show here. Tap one to see the full photo, then use ← → to step through every photo. To name a buck, tell Ada in Slack (e.g. "the 8 on Tower at 6:05am Nov 28 is Ten Spot").</div>
   <div class="feed" id="newGrid" style="margin-top:10px"></div>
   <div style="text-align:center;margin-top:10px"><button class="btn" id="newMore">Show more</button></div></div>
 </section>
@@ -111,7 +111,7 @@ function profileStats(id){const rs=S.filter(r=>rDeer(r).includes(id));const v=vi
  return{rs,v,cams,first:rs.length?rs[rs.length-1].t:null,last:rs.length?rs[0].t:null,day:v.filter(x=>{const h=x.start.getHours();return h>=6&&h<18}).length}}
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;S=d.sightings;D.other_photos=D.other_photos||{};init()});
 function init(){
- $('sub').textContent=`photos since ${D.start} · ${D.season} season · updated ${new Date(D.built).toLocaleString()} · refreshes before the morning and evening hunts`;
+ $('sub').textContent=`photos since ${D.start} · ${D.season} season · updated ${new Date(D.built).toLocaleString()} · refreshes every hour`;
  document.querySelectorAll('nav button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button[data-s],section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
  document.querySelectorAll('#buckFilter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#buckFilter button').forEach(x=>x.classList.remove('on'));b.classList.add('on');BF=b.dataset.f;zoo()});
  $('newMore').onclick=()=>{nShown+=12;newSightings()};
@@ -140,9 +140,9 @@ function zoo(){
 }
 function newSightings(){const ur=S.filter(r=>r.boxes.some(b=>sureBuck(r,b)));const v=visits(ur);const latest=S[0]?dt(S[0].t):new Date();
  const nw=v.filter(x=>latest-x.end<2*864e5).length;$('newSub').textContent=`${v.length} visits · ${nw} in the last 2 days`;$('newBadge').textContent=nw?nw+' NEW':'';$('newBadge').style.display=nw?'':'none';
- LIST=v.map(x=>x.rs[x.rs.length-1]);
+ LIST=v.flatMap(x=>[...x.rs].reverse());
  $('newGrid').innerHTML=v.slice(0,nShown).map(x=>{let best=null;x.rs.forEach(r=>r.boxes.forEach(b=>{if(sureBuck(r,b)&&(!best||b[2]*b[3]>best[1][2]*best[1][3]))best=[r,b]}));const[r,b]=best;
-  return `<div class="card clickable ncard" onclick="shot('${r.id}',LIST)"><div class="crop" style="${cropStyle(r,b)}"></div><div class="body"><span class="tag t-cam">${x.cam}</span>${latest-x.end<2*864e5?'<span class="new">NEW</span>':''}<div class="mut">${fmtT(r.t)} · ${x.rs.length} photo${x.rs.length>1?'s':''}${r.temp!=null?' · '+r.temp+'°F':''}</div></div></div>`}).join('')||'<div class="mut small">Every buck on camera has a name. 👍</div>';
+  return `<div class="card clickable ncard" onclick="shot('${r.id}',LIST)"><div class="crop" style="${cropStyle(r,b)}"></div><div class="body"><span class="tag t-cam">${x.cam}</span>${latest-x.end<2*864e5?'<span class="new">NEW</span>':''}<div class="mut">${x.rs.length>1?fmtT(x.rs[0].t)+' – '+fmtT(x.rs[x.rs.length-1].t).split(' ').slice(-2).join(' '):fmtT(r.t)} · ${x.rs.length} photo${x.rs.length>1?'s':''}${r.temp!=null?' · '+r.temp+'°F':''}</div></div></div>`}).join('')||'<div class="mut small">Every buck on camera has a name. 👍</div>';
  $('newMore').style.display=v.length>nShown?'':'none'}
 function other(){const OP=D.other_photos;$('otherT').innerHTML='<tr><th>Animal</th><th class="n">Times seen</th><th></th></tr>'+D.other.map(([k,n])=>{const ph=OP[k]||[];
  return `<tr ${ph.length?`class="clickable" onclick="otherGallery('${k}')"`:''}><td>${ph.length?`<a href="#" onclick="return false">${k}</a>`:k}</td><td class="n">${n.toLocaleString()}</td><td class="small">${ph.length?'see '+(ph.length>1?ph.length+' photos':'the photo')+' →':''}</td></tr>`}).join('')}

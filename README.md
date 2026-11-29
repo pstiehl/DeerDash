@@ -30,7 +30,7 @@ flowchart LR
    dashboard. A hand label always wins over the model. A class needs 8+ hand labels before the model predicts it.
 5. **Build** (`scripts/build_site.py`) writes `site/data.json` and resized photos of deer and uncommon animals such as hogs (metadata stripped). Raccoons and opossums are counted only.
 
-A GitHub Action (`.github/workflows/update.yml`) runs every step **twice a day, ready by about 5am and 2pm Central** (before the morning and evening hunts), and again whenever
+A GitHub Action (`.github/workflows/update.yml`) runs every step **every hour** (GitHub sometimes skips scheduled runs, so a backup on the Ada instance starts any run GitHub missed), and again whenever
 `config/` changes, then publishes to the `gh-pages` branch. Run it any time from **Actions → update-dashboard → Run workflow**.
 
 ## Naming deer and teaching the sorter
