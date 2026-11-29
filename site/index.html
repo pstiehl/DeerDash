@@ -19,6 +19,12 @@ h2.sec{font-size:18px;margin:18px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .card .img{aspect-ratio:16/10;background:#000 center/cover no-repeat;position:relative}
 .card .body{padding:10px 12px}.card h3{margin:0 0 2px;font-size:17px}
+.wx{margin:4px 22px 6px;padding:12px 14px}.wx .row{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-start}
+.wx .now b{font-size:30px}.wx .tot{font-size:12px;color:var(--mut)}.wx .tot b{font-size:18px;color:var(--ink);display:block}
+.rain{display:flex;gap:6px;align-items:flex-end}.rain .d{width:46px;text-align:center;font-size:11px;color:var(--mut)}
+.rain .col{height:60px;display:flex;align-items:flex-end;justify-content:center}.rain .col div{width:22px;background:#4f9bd9;border-radius:3px 3px 0 0;min-height:2px}
+.rain .d.fut .col div{background:repeating-linear-gradient(45deg,#4f9bd9,#4f9bd9 4px,#3a78ad 4px,#3a78ad 8px)}.rain .d b{color:var(--ink);display:block;font-size:12px}
+.rain .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}.t-cull{background:#d9534f;color:#fff}
 .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;margin:0 4px 2px 0;color:#111;font-weight:600}
 .t-buck{background:var(--buck)}.t-button{background:var(--button)}.t-doe{background:var(--doe)}.t-fawn{background:var(--fawn)}.t-cam{background:#55604a;color:var(--ink)}
 .clickable{cursor:pointer}.clickable:hover{outline:2px solid var(--acc)}
@@ -61,11 +67,12 @@ a{color:var(--acc)}
 .stepper{display:flex;gap:8px;align-items:center;margin:4px 0 10px}.stepper .btn{padding:4px 14px}
 </style></head><body>
 <header><h1>🦌 Pin Oak <span>Deer Camp</span> Dashboard</h1><div class="mut small" id="sub"></div></header>
+<div class="panel wx" id="wx" style="display:none"></div>
 <div class="kpis" id="kpis"></div>
 <nav id="nav"><button data-s="zoo" class="on">Identified bucks</button><button data-s="new">Recent unidentified bucks <span class="new" id="newBadge"></span></button></nav>
 <main>
 <section id="zoo" class="on">
- <div class="chips" id="buckFilter"><button data-f="mature" class="on">Mature bucks (3.5+)</button><button data-f="antlered">All identified bucks</button></div>
+ <div class="chips" id="buckFilter"><button data-f="mature" class="on">Mature bucks (3.5+)</button><button data-f="antlered">All identified bucks</button><button data-f="cull">Cull list</button></div>
  <div class="panel" style="overflow-x:auto"><h2>Identified bucks <span class="mut small" id="buckSub"></span></h2>
   <table class="board" id="board"></table>
   <div class="mut small" style="margin-top:8px">A <b>visit</b> is one trip past a camera: photos of the same buck on the same camera less than 20 minutes apart count once. Click a buck to open his profile, then use ← → to step through every buck.</div></div>
@@ -100,7 +107,7 @@ const deerInfo=id=>D.deer[id]||{};
 const bucks=()=>Object.keys(D.deer).filter(id=>['buck','button'].includes(deerInfo(id).sex||'buck'));
 function ageNow(i){if(!i.age)return'';const a=parseFloat(i.age);if(!i.age_season||isNaN(a))return i.age;const d=parseInt(D.season)-parseInt(i.age_season);return d>0?(a+d)+(String(i.age).includes('+')?'+':''):i.age}
 const ageNum=i=>parseFloat(ageNow(i))||0;
-const passF=(id,f)=>{const i=deerInfo(id);return (i.sex||'buck')=='buck'&&(f!='mature'||ageNum(i)>=3.5)};
+const passF=(id,f)=>{const i=deerInfo(id);return (i.sex||'buck')=='buck'&&(f!='mature'||ageNum(i)>=3.5)&&(f!='cull'||i.cull)};
 const sureBuck=(r,b)=>b[4]=='buck'&&!b[6]&&(b[8]||b[5]>=0.6);
 function cropStyle(r,b){const[x,y,w,h]=b;const ar=16/9;let cw=w*1.25,ch=h*1.4;const cy=Math.max(0,y-h*.3);let cx=Math.max(0,x-w*.12);
  const side=Math.max(cw*ar,ch);cw=Math.min(1,side/ar);ch=Math.min(1,side);cx=Math.min(cx,1-cw);const yy=Math.min(cy,1-ch);
@@ -110,6 +117,17 @@ function visits(rs){const v=[];[...rs].sort((a,b)=>a.t.localeCompare(b.t)).forEa
 function profileStats(id){const rs=S.filter(r=>rDeer(r).includes(id));const v=visits(rs);const cams={};v.forEach(x=>{const c=cams[x.cam]||(cams[x.cam]={v:0,p:0,last:null});c.v++;c.p+=x.rs.length;const lt=x.rs[x.rs.length-1].t;if(!c.last||lt>c.last)c.last=lt});
  return{rs,v,cams,first:rs.length?rs[rs.length-1].t:null,last:rs.length?rs[0].t:null,day:v.filter(x=>{const h=x.start.getHours();return h>=6&&h<18}).length}}
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;S=d.sightings;D.other_photos=D.other_photos||{};init()});
+fetch('weather.json').then(r=>r.ok?r.json():null).then(weather).catch(()=>{});
+const hm=t=>{let[h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?'am':'pm')};
+function weather(w){if(!w)return;const c=w.current,day=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short'});
+ const all=[...w.past5,...w.next5],m=Math.max(0.25,...all.map(x=>x.rain));
+ const col=(x,fut,lab)=>`<div class="d ${fut?'fut':''}" title="${x.sky} · ${Math.round(x.hi)}°/${Math.round(x.lo)}° · wind ${Math.round(x.wind)} mph ${x.wind_dir}${fut&&x.chance!=null?' · '+x.chance+'% chance':''}"><b>${x.rain?x.rain.toFixed(2)+'"':'0'}</b><div class="col"><div style="height:${x.rain/m*100}%"></div></div>${lab}${fut&&x.chance!=null?'<br>'+x.chance+'%':''}</div>`;
+ $('wx').innerHTML=`<h2 style="margin:0 0 8px">🌦️ Pin Oak weather <span class="mut small">updated ${new Date(w.updated.replace('Z',':00Z')).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span></h2><div class="row">
+ <div class="now"><b>${c.temp}°F</b> ${esc(c.sky)}<div class="small mut">feels ${c.feels}° · wind ${c.wind} mph ${c.wind_dir} (gusts ${c.gust}) · humidity ${c.humidity}% · ${c.pressure_inhg} inHg</div>
+  <div class="small mut">sunrise ${hm(w.next5[0].sunrise)} · sunset ${hm(w.next5[0].sunset)}</div></div>
+ <div class="tot"><b>${w.rain_5d.toFixed(2)}"</b>rain last 5 days</div><div class="tot"><b>${w.rain_30d.toFixed(2)}"</b>last 30 days</div><div class="tot"><b>${w.rain_next5.toFixed(2)}"</b>forecast next 5 days</div>
+ <div><div class="rain">${w.past5.map(x=>col(x,0,day(x.date))).join('')}<div class="sep"></div>${w.next5.map((x,i)=>col(x,1,i?day(x.date):'Today')).join('')}</div>
+  <div class="small mut" style="margin-top:4px">Solid = rain that fell. Striped = forecast, with the chance of rain underneath.</div></div></div>`;$('wx').style.display=''}
 function init(){
  $('sub').textContent=`photos since ${D.start} · ${D.season} season · updated ${new Date(D.built).toLocaleString()} · refreshes every hour`;
  document.querySelectorAll('nav button[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button[data-s],section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
@@ -126,11 +144,11 @@ function zoo(){
  $('buckSub').textContent=`${ids.length} buck${ids.length==1?'':'s'} · most recently seen first`;
  const thumb=(id,p)=>{const i=deerInfo(id),c=(p.rs.find(r=>r.id==i.cover)||p.rs[0]);const b=c&&c.boxes.find(b=>b[6]==id);return c&&b?`<div class="crop" style="${cropStyle(c,b)}"></div>`:''};
  $('board').innerHTML=`<tr><th></th><th>Buck</th><th>Age</th><th>Rack</th><th class="n">Visits</th><th class="n">Daylight</th>${CAMS.map(c=>`<th class="n">${c}</th>`).join('')}<th>Last seen</th><th>First seen</th></tr>`+
-  (ids.map(([id,p])=>{const i=deerInfo(id),top=Math.max(0,...Object.values(p.cams).map(c=>c.v));return `<tr class="clickable" onclick="profile('${id}')"><td>${thumb(id,p)}</td><td><b>${esc(i.name||id)}</b></td><td>${i.age?'~'+esc(ageNow(i)):'—'}</td><td class="small">${esc(i.antlers||'')}</td><td class="n"><b>${p.v.length}</b></td><td class="n">${p.day||''}</td>
-  ${CAMS.map(c=>{const x=p.cams[c];return x?`<td class="n ${x.v==top?'hot':''}" title="${x.p} photos · last ${fmtT(x.last)}">${x.v}</td>`:'<td class="n cam0">·</td>'}).join('')}<td>${p.last?fmtT(p.last)+' <span class="mut small">'+ago(p.last)+'</span>':'—'}</td><td class="small mut">${p.first?fmtT(p.first):'—'}</td></tr>`}).join('')||'<tr><td colspan="9" class="mut">No bucks in this group.</td></tr>');
+  (ids.map(([id,p])=>{const i=deerInfo(id),top=Math.max(0,...Object.values(p.cams).map(c=>c.v));return `<tr class="clickable" onclick="profile('${id}')"><td>${thumb(id,p)}</td><td><b>${esc(i.name||id)}</b>${i.cull?' <span class="tag t-cull">CULL</span>':''}</td><td>${i.age?'~'+esc(ageNow(i)):'—'}</td><td class="small">${esc(i.antlers||'')}</td><td class="n"><b>${p.v.length}</b></td><td class="n">${p.day||''}</td>
+  ${CAMS.map(c=>{const x=p.cams[c];return x?`<td class="n ${x.v==top?'hot':''}" title="${x.p} photos · last ${fmtT(x.last)}">${x.v}</td>`:'<td class="n cam0">·</td>'}).join('')}<td>${p.last?fmtT(p.last)+' <span class="mut small">'+ago(p.last)+'</span>':'—'}</td><td class="small mut">${p.first?fmtT(p.first):'—'}</td></tr>`}).join('')||(BF=='cull'?'<tr><td colspan="9" class="mut">No bucks on the cull list yet. Tell Ada in Slack which bucks are culls (e.g. "Pitchfork is a cull").</td></tr>':'<tr><td colspan="9" class="mut">No bucks in this group.</td></tr>'));
  $('zooGrid').innerHTML=ids.map(([id,p])=>{const i=deerInfo(id),cover=(p.rs.find(r=>r.id==i.cover)||p.rs[0]);const b=cover&&cover.boxes.find(b=>b[6]==id);
   return `<div class="card clickable" onclick="profile('${id}')"><div class="img" style="${cover&&b?cropStyle(cover,b):''}"></div><div class="body"><h3>${esc(i.name||id)}</h3>
- ${i.antlers?`<span class="tag t-buck">${esc(i.antlers)}</span>`:''}${i.age?`<span class="tag t-cam">~${esc(ageNow(i))} yrs</span>`:''}
+ ${i.cull?'<span class="tag t-cull">CULL</span>':''}${i.antlers?`<span class="tag t-buck">${esc(i.antlers)}</span>`:''}${i.age?`<span class="tag t-cam">~${esc(ageNow(i))} yrs</span>`:''}
  <div class="small" style="margin-top:4px"><b>${p.v.length} visits</b> · ${Object.entries(p.cams).sort((a,b)=>b[1].v-a[1].v).map(([c,x])=>c+' '+x.v).join(' · ')||'—'}</div><div class="mut small">Last seen ${p.last?fmtT(p.last)+' ('+ago(p.last)+')':'—'}</div>
  ${i.desc?`<div class="small" style="margin-top:4px">${esc(i.desc)}</div>`:''}</div></div>`}).join('');
  $('herdGrid').innerHTML=['doe','fawn','button'].map(k=>{const rs=S.filter(r=>counts(r)[k]);const r0=rs[0],b0=r0&&r0.boxes.find(b=>b[4]==k);const cams={};rs.forEach(r=>cams[r.cam]=(cams[r.cam]||0)+counts(r)[k]);
@@ -167,7 +185,7 @@ function profile(id){CUR=null;const i=deerInfo(id),p=profileStats(id),H=[...Arra
  <div class="panel" style="margin-top:10px"><h2>Where he shows up</h2><table><tr><th>Camera</th><th class="n">Visits</th><th class="n">Photos</th><th>Last seen</th></tr>${Object.entries(p.cams).sort((a,b)=>b[1].v-a[1].v).map(([c,x])=>`<tr><td>${c}</td><td class="n"><b>${x.v}</b></td><td class="n">${x.p}</td><td>${fmtT(x.last)} <span class="mut small">${ago(x.last)}</span></td></tr>`).join('')||'<tr><td class="mut">—</td></tr>'}</table>
  <h2 style="margin-top:12px">Time of day (visits)</h2>${bars(H.map(h=>p.v.filter(x=>x.start.getHours()==h).length),H.map(h=>h%6?'':h==0?'12a':h<12?h+'a':h==12?'12p':(h-12)+'p'))}</div></div>
  <div><div class="small mut">First seen ${p.first?fmtT(p.first):'—'}<br>Last seen ${p.last?fmtT(p.last):'—'}<br>${p.day} of ${p.v.length} visits in daylight</div>
- ${i.age_why?`<div class="small" style="margin-top:8px"><b>Age:</b> ${esc(i.age_why)}</div>`:''}${i.desc?`<div class="small" style="margin-top:8px">${esc(i.desc)}</div>`:''}
+ ${i.cull?`<div class="small" style="margin-top:8px"><span class="tag t-cull">CULL</span> ${esc(i.cull_why||'')}</div>`:''}${i.marks?`<div class="small" style="margin-top:8px"><b>ID marks (still there after he sheds):</b> ${esc(i.marks)}</div>`:''}${i.age_why?`<div class="small" style="margin-top:8px"><b>Age:</b> ${esc(i.age_why)}</div>`:''}${i.desc?`<div class="small" style="margin-top:8px">${esc(i.desc)}</div>`:''}
  <div class="panel" style="margin-top:10px"><h2>Every visit, newest first</h2>${p.v.map((x,k)=>{const r=x.rs[x.rs.length-1],b=r.boxes.find(b=>b[6]==id);return `<div class="visit" onclick="shot('${r.id}',_V)">${b?`<div class="crop" style="${cropStyle(r,b)}"></div>`:''}<div><b>${fmtT(r.t)}</b> · ${x.cam}<div class="mut small">${x.rs.length} photo${x.rs.length>1?'s':''}${r.temp!=null?' · '+r.temp+'°F':''}</div></div></div>`}).join('')||'<div class="mut">No visits yet.</div>'}</div></div></div>`;$('modal').classList.add('on')}
 function closeM(){$('modal').classList.remove('on');CUR=null;PROF=null}
 $('modal').onclick=e=>{if(e.target.id=='modal')closeM()};

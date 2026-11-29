@@ -33,6 +33,18 @@ flowchart LR
 A GitHub Action (`.github/workflows/update.yml`) runs every step **every hour** (GitHub sometimes skips scheduled runs, so a backup on the Ada instance starts any run GitHub missed), and again whenever
 `config/` changes, then publishes to the `gh-pages` branch. Run it any time from **Actions → update-dashboard → Run workflow**.
 
+## Pin Oak weather
+
+`scripts/weather.py` writes `site/weather.json` on every run: current conditions, rain for each of the last 5 days,
+5- and 30-day rain totals, and the next 5 days of forecast rain with the chance of rain (Open-Meteo, which blends
+NOAA/NWS models). The camp location is taken from the club cameras' GPS at run time and is never written anywhere.
+
+## Cull list and ID marks
+
+In `config/deer.json` a buck can carry `"cull": true` with `"cull_why"`; he gets a red CULL tag and shows under the
+**Cull list** filter. `"marks"` records body features that stay after antlers drop (ear notches or tears, scars,
+face and throat patches, body shape), so a buck can still be recognised from late winter until his new antlers grow.
+
 ## Naming deer and teaching the sorter
 
 * **Dashboard** has two tabs: **Identified bucks** (board, profiles, rest of the herd, other animals) and
