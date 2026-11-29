@@ -42,6 +42,11 @@ jobs:
           python scripts/embed.py
           python scripts/deer_class.py
       - run: python scripts/build_site.py
+      - name: Pin Oak weather (camp location is used at run time only, never published)
+        env:
+          REVEAL_EMAIL: ${{ secrets.REVEAL_EMAIL }}
+          REVEAL_PASSWORD: ${{ secrets.REVEAL_PASSWORD }}
+        run: python scripts/weather.py
       - name: Publish
         run: |
           mkdir -p site/state
