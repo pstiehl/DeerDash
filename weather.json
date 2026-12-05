@@ -1,0 +1,155 @@
+{
+ "updated": "2026-12-05T17:03Z",
+ "source": "Open-Meteo (NOAA/NWS models)",
+ "current": {
+  "time": "2026-12-05T11:00",
+  "temp": 68,
+  "feels": 70,
+  "humidity": 93,
+  "sky": "Overcast",
+  "wind": 7,
+  "gust": 11,
+  "wind_dir": "ESE",
+  "pressure_inhg": 29.84
+ },
+ "past5": [
+  {
+   "date": "2026-11-30",
+   "rain": 0,
+   "chance": 0,
+   "hi": 57.4,
+   "lo": 35.3,
+   "sky": "Overcast",
+   "wind": 13.3,
+   "wind_dir": "NNE",
+   "sunrise": "06:52",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-01",
+   "rain": 0,
+   "chance": 0,
+   "hi": 65.8,
+   "lo": 32.6,
+   "sky": "Overcast",
+   "wind": 11.3,
+   "wind_dir": "S",
+   "sunrise": "06:53",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-02",
+   "rain": 0,
+   "chance": 0,
+   "hi": 71.3,
+   "lo": 41.9,
+   "sky": "Mostly clear",
+   "wind": 10.9,
+   "wind_dir": "S",
+   "sunrise": "06:54",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-03",
+   "rain": 0.86,
+   "chance": 100,
+   "hi": 64.1,
+   "lo": 43.7,
+   "sky": "Rain",
+   "wind": 17.9,
+   "wind_dir": "SE",
+   "sunrise": "06:55",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-04",
+   "rain": 0.18,
+   "chance": 91,
+   "hi": 76.7,
+   "lo": 58.7,
+   "sky": "Rain",
+   "wind": 12.0,
+   "wind_dir": "SSW",
+   "sunrise": "06:56",
+   "sunset": "16:55"
+  }
+ ],
+ "next5": [
+  {
+   "date": "2026-12-05",
+   "rain": 0.21,
+   "chance": 59,
+   "hi": 72.6,
+   "lo": 54.4,
+   "sky": "Rain showers",
+   "wind": 16.3,
+   "wind_dir": "SE",
+   "sunrise": "06:57",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-06",
+   "rain": 0.19,
+   "chance": 72,
+   "hi": 74.3,
+   "lo": 47.8,
+   "sky": "Rain",
+   "wind": 19.2,
+   "wind_dir": "SW",
+   "sunrise": "06:57",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-07",
+   "rain": 0,
+   "chance": 5,
+   "hi": 55.7,
+   "lo": 45.9,
+   "sky": "Overcast",
+   "wind": 16.2,
+   "wind_dir": "N",
+   "sunrise": "06:58",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-08",
+   "rain": 0,
+   "chance": 4,
+   "hi": 61.1,
+   "lo": 45.9,
+   "sky": "Overcast",
+   "wind": 7.6,
+   "wind_dir": "N",
+   "sunrise": "06:59",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-09",
+   "rain": 0.2,
+   "chance": 8,
+   "hi": 50.2,
+   "lo": 47.6,
+   "sky": "Heavy drizzle",
+   "wind": 7.6,
+   "wind_dir": "ENE",
+   "sunrise": "07:00",
+   "sunset": "16:55"
+  },
+  {
+   "date": "2026-12-10",
+   "rain": 0,
+   "chance": 11,
+   "hi": 59.8,
+   "lo": 43.5,
+   "sky": "Overcast",
+   "wind": 15.3,
+   "wind_dir": "W",
+   "sunrise": "07:00",
+   "sunset": "16:56"
+  }
+ ],
+ "rain_5d": 1.04,
+ "rain_14d": 1.38,
+ "rain_30d": 1.38,
+ "rain_next5": 0.6
+}

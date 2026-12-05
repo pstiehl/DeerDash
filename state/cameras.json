@@ -1,0 +1,47 @@
+[
+ {
+  "id": "860516065157632",
+  "name": "East Woods",
+  "model": "reveal-x-6350AX",
+  "battery": 10,
+  "signal": 4,
+  "temp_c": 37,
+  "last_seen_ms": 1786484033577
+ },
+ {
+  "id": "016579006411263",
+  "name": "TOWER",
+  "model": "reveal-x-3",
+  "battery": 0,
+  "signal": 2,
+  "temp_c": 6,
+  "last_seen_ms": 1796447640796
+ },
+ {
+  "id": "016579006432210",
+  "name": "1904",
+  "model": "reveal-x-3-tms",
+  "battery": 28,
+  "signal": 4,
+  "temp_c": 25,
+  "last_seen_ms": 1786082506126
+ },
+ {
+  "id": "016578004795784",
+  "name": "51",
+  "model": "reveal-pro-3",
+  "battery": 0,
+  "signal": 2,
+  "temp_c": 18,
+  "last_seen_ms": 1796486194909
+ },
+ {
+  "id": "016578004706120",
+  "name": "Zoo",
+  "model": "reveal-pro-3-tms",
+  "battery": 1,
+  "signal": 4,
+  "temp_c": 4,
+  "last_seen_ms": 1796081430147
+ }
+]
